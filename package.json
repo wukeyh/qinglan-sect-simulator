@@ -1,0 +1,13 @@
+{
+  "name": "qinglan-sect-simulator",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node --test scripts/game.test.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.2"
+  }
+}

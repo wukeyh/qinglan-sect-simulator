@@ -1,0 +1,90 @@
+.sect-card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 5vh 5vw;
+  border: 1px solid #54766d;
+  border-radius: 16px;
+  background: #102321;
+  overflow: hidden;
+}
+
+.sect-card-heading,
+.sect-card-result,
+.sect-card-empty {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.sect-card-title {
+  color: #ede7ce;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 30px;
+  margin: 0 0 8px;
+}
+
+.sect-card-intro {
+  color: #baccc0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.sect-card-options {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  margin: 12px -3px;
+}
+
+.sect-card-choice {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  margin: 0 3px;
+  padding: 0 4px;
+  border: 1px solid #54766d;
+  border-radius: 8px;
+  background: #1b3530;
+}
+
+.sect-card-choice-title {
+  color: #f4ebd2;
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.sect-card-selected {
+  background: #355347;
+  border-color: #d6bd83;
+}
+
+.sect-card-feedback {
+  color: #d6bd83;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.sect-card-continue {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 42px;
+  margin: 10px 0 0;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: #d6bd83;
+}
+
+.sect-card-continue-title {
+  color: #102321;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 18px;
+}
