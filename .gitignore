@@ -1,3 +1,17 @@
 /node_modules/
 /dist/
 /build/
+# Interest-card platform workspace metadata and generated outputs
+/interest-card-project/.agents/
+/interest-card-project/.claude/
+/interest-card-project/.dycard/
+/interest-card-project/.tmp/
+/interest-card-project/.artifacts/
+/interest-card-project/.workbuddy/
+/interest-card-project/node_modules/
+/interest-card-project/dist/
+/interest-card-project/dist-tt/
+/interest-card-project/opencard/dist/
+/interest-card-project/opencard/dist-tt/
+/interest-card-project/server/dist/
+/interest-card-project/closed-domain-server/dist/

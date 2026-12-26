@@ -1,0 +1,25 @@
+{
+  "AppID": "ttec249a99726c6fcb01",
+  "CardAppID": "tt1c246a99826c9fce22",
+  "PlanName": "信息流推荐 - 初始兴趣卡",
+  "TemplateType": 5,
+  "TemplateStyleType": 6,
+  "DataFetchMode": "dynamic",
+  "CardBackgroundUrl": "https://lf-aihub.douyinpic.com/obj/developer/card_7723508514701724443_ext/imagex-q75/ea01e400b9c4.png",
+  "BgMusicUrl": "https://lf-aihub.douyinvod.com/obj/developer/card_7723508514701724443_ext/da5bfdf9c755.mp3",
+  "Button": "进入青岚宗",
+  "RecommendReasonPrefix": "宗门",
+  "RecommendReasonSuffix": "掌门模拟器",
+  "PrimaryColor": "#093534",
+  "ContentInfoList": [
+    {
+      "PageIndex": "pages/index/index",
+      "PageURL": "https://www.iesdouyin.com/share/microapp/?token=QjRDODFGOTQwNTNENzZqdm14NnE2&share_channel=copy"
+    }
+  ],
+  "BgmConfig": {
+    "auto_play": true,
+    "landing_behavior": "pause",
+    "bgm_ducking_volume": 0.2
+  }
+}
