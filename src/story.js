@@ -1,73 +1,15 @@
-export const sects = [
-  {
-    id: 'sword',
-    title: '剑修立宗',
-    text: '卖掉库里的药材，先把护山剑阵立起来。',
-    change: { treasury: -5, power: 10 },
-  },
-  {
-    id: 'pill',
-    title: '丹道立宗',
-    text: '重开丹房，靠山下药商的订单养活弟子。',
-    change: { treasury: 10, power: -5 },
-  },
-  {
-    id: 'beast',
-    title: '灵兽立宗',
-    text: '恢复祖师留下的兽栏，让分散的弟子回来驯养灵兽。',
-    change: { fame: -5, morale: 10 },
-  },
-]
+import { timeline, milestones, centuries } from './milestones.js'
 
-function revealEvidence(state) {
-  return Boolean(state.flags.blackDebt || state.flags.soldGu || state.flags.gu)
-}
+export { milestones, centuries }
 
-function candidate(state) {
-  if (state.flags.lin && (state.flags.linMentored || state.morale >= 65)) return 'lin'
-  if (state.flags.gu && state.flags.guTrusted) return 'gu'
-  return null
-}
+export { sects } from './sects.js'
 
-const successors = {
-  su: {
-    label: '传位给苏晚晴',
-    text: '交出掌门印，由大师姐出面迎审。',
-    result: '苏晚晴双手接印，把弟子的名册翻到新的一页。她答应你，十年之后，宗门的第一课仍是认得同门姓名。',
-    change: { legacy: 25, morale: 12 },
-    flags: { namedHeir: true },
-    heir: 'su',
-    retired: true,
-  },
-  gu: {
-    label: '传位给顾长风',
-    text: '断剑客的旧事仍会跟随青岚宗。',
-    result: '顾长风将断剑埋在山门下。他向你行的是弟子礼，站起后挥手召集了第一班守山弟子。',
-    change: { legacy: 12, power: 16 },
-    flags: { namedHeir: true },
-    heir: 'gu',
-    retired: true,
-  },
-  lin: {
-    label: '传位给林小满',
-    text: '把下一代弟子的去留交给她决定。',
-    result: '林小满握住印时，窗纸上闪过一线雷光。她把印收好，转身去教新弟子她第一次试炼时用的避雷诀。',
-    change: { legacy: 30, fame: 10, morale: 5 },
-    flags: { namedHeir: true, linMentored: true },
-    heir: 'lin',
-    retired: true,
-  },
-}
+const atHome = (s, id) => s.people[id]?.present && s.people[id].alive
+const canMeetLin = (s) => s.year < 25 && !s.flags.metLin
+const canBorrow = (s) => !s.flags.blackDebt && !s.flags.returnedDebt && !s.flags.exposed
+const canTraceOrder = ({ flags }) => Boolean(flags.evidence || flags.blackDebt || flags.soldGu || flags.gu || flags.caravan)
 
-const trainAtThreshold = {
-  label: '留任，冒险破境',
-  text: '还能掌权一程，渡关会折损寿元。',
-  result: '你熬过了一整夜雷声。天明时，你已能徒手拢住护山阵的阵眼，却认不出自己在铜镜里的脸。',
-  change: { life: -15, power: 20, fame: 12 },
-  realm: 1,
-  when: (state) => !state.retired && state.realm < 3,
-}
-
+// Only stories with actions enter the weighted pool. The engine schedules the rest.
 export const story = {
   ledger: {
     id: 'ledger',
@@ -79,11 +21,12 @@ export const story = {
         text: '押运赚取灵石，山下商队会记住你。',
         result: '你连夜护送商队过雾岭。回山时，苏晚晴端来的头一碗粥里终于有了米。',
         change: { treasury: 17, fame: 8 },
+        flags: { caravan: true },
       },
       {
         label: '以灵脉为抵押借债',
         text: '换取一大笔灵石，债主来路不明。',
-        result: '墨色契纸在落款处浮出一个火纹。来人收起印信，说十年太长，总会有机会提前见面。',
+        result: '墨色契纸在落款处浮出一个火纹。来人收起印信，约好十年后来取本息。',
         change: { treasury: 35, morale: -12, legacy: -10 },
         flags: { blackDebt: true },
       },
@@ -96,7 +39,8 @@ export const story = {
     ],
   },
   oreLease: {
-    id: 'oreLease',
+    id: 'oreLease', actions: ['business', 'repair'],
+    when: (s) => s.year < 10,
     title: '矿场契约',
     text: '旧矿脉只剩三个入口还能通行。商人愿意一次买下十年开采权，账房却查不到落款的真名。',
     options: [
@@ -105,6 +49,7 @@ export const story = {
         text: '现钱最多，矿契以宗门灵脉担保。',
         result: '矿道挂起新灯，财库一夜变得宽裕。苏晚晴带回一张印有赤霄门火纹的押契抄本。',
         change: { treasury: 43, legacy: -15, morale: -10 },
+        when: canBorrow,
         flags: { blackDebt: true },
       },
       {
@@ -124,7 +69,8 @@ export const story = {
     ],
   },
   market: {
-    id: 'market',
+    id: 'market', actions: ['business', 'alchemy'],
+    when: (s) => s.year < 25 && atHome(s, 'su'),
     title: '山下新集',
     text: '苏晚晴想把空着的外门客院租给药商。有人提醒你，修士给凡人拎货，未免有失体面。',
     options: [
@@ -140,6 +86,7 @@ export const story = {
         text: '先拿启动资金，债权落在商会手里。',
         result: '灵药当晚就送进丹房，苏晚晴却认出商会执事袖上的火纹。那卷赊账契被她收在最深处。',
         change: { treasury: 32, fame: -6, legacy: -8 },
+        when: canBorrow,
         flags: { blackDebt: true, trade: true },
       },
       {
@@ -152,7 +99,8 @@ export const story = {
     ],
   },
   swordsman: {
-    id: 'swordsman',
+    id: 'swordsman', actions: ['travel', 'recruit'], sect: 'sword',
+    when: (s) => s.year < 30,
     title: '断剑客投门',
     text: '雨夜，一名断臂剑修敲响山门。顾长风说赤霄门曾逼他抹去矿场账簿，他拒绝了。',
     options: [
@@ -181,7 +129,8 @@ export const story = {
     ],
   },
   sealFragment: {
-    id: 'sealFragment',
+    id: 'sealFragment', actions: ['train', 'repair'],
+    when: (s) => s.year < 40,
     title: '折断的祖印',
     text: '师父留下的掌门印忽然裂开。一道残识告诉你，后山封着祖师的遗骨，印背藏有赴约地址。',
     options: [
@@ -200,16 +149,16 @@ export const story = {
         flags: { ancestralClue: true, sacrifice: true },
       },
       {
-        label: '请苏晚晴临摹印纹',
+        label: '请阵师临摹印纹',
         text: '给宗门留下一份完整的阵法图样。',
-        result: '苏晚晴笼着灯画了一夜。她把阵图缝进课本，刚进门的弟子也能学会修补第一个阵眼。',
+        result: '阵师笼着灯画了一夜，把阵图缝进课本，刚进门的弟子也能学会修补第一个阵眼。',
         change: { fame: 5, morale: 8, legacy: 16 },
-        flags: { ancestralClue: true },
+        flags: { ancestralClue: true, oldMap: true },
       },
     ],
   },
   beastGate: {
-    id: 'beastGate',
+    id: 'beastGate', actions: ['travel', 'recruit'], sect: 'beast',
     title: '白鹿闯山',
     text: '一头伤了角的白鹿站在护山阵外，阵中的每一块灵石都在跟着它的呼吸闪烁。',
     options: [
@@ -237,25 +186,24 @@ export const story = {
     ],
   },
   drought: {
-    id: 'drought',
+    id: 'drought', actions: ['repair', 'alchemy'], sect: 'pill',
     title: '灵田枯竭',
     text: '灵田一夜枯黄，井底只剩黑泥。再不引来新水，弟子就得去外宗借粮。',
     options: [
       {
         label: '以自身精元镇住灵脉',
         text: '折损寿元，尽快让灵田回春。',
-        result: '第一棵返青的灵苗就在你跪过的地方。苏晚晴让人把那里围了起来，逼你先回屋休息。',
+        result: '第一棵返青的灵苗就在你跪过的地方。弟子们取来一床棉被，轻轻铺在田埂上。',
         change: { life: -20, legacy: 31, morale: 13, power: 7 },
         flags: { veinRepaired: true, sacrifice: true },
-        when: (state) => !state.retired,
       },
       {
-        label: '购灵药破境，再布雨阵',
-        text: '花灵石突破境界，顺带延寿。',
+        label: '以灵药布雨阵',
+        text: '引灵雨入经脉，丹道立宗少花 5 灵石。',
         result: '暴雨落进田垄，弟子们跑去接水。你的灵台也在阵中开阔起来，多年未通的经脉接住了雨声。',
         change: { treasury: -20, life: 13, legacy: 8, power: 7 },
-        realm: 1,
-        when: (state) => !state.retired && state.realm < 3 && state.treasury >= (state.sect === 'pill' ? 15 : 20),
+        cultivation: 10,
+        flags: { veinRepaired: true },
         resolve: (state) => state.sect === 'pill'
           ? { change: { treasury: -15, life: 13, legacy: 8, power: 7 } }
           : {},
@@ -270,7 +218,7 @@ export const story = {
     ],
   },
   mistPass: {
-    id: 'mistPass',
+    id: 'mistPass', actions: ['repair', 'travel'],
     title: '雾岭漏灵',
     text: '雾岭外的地脉溢出白雾。几名采药弟子迷了路，师父封过的裂口正在他们身后逐寸扩大。',
     options: [
@@ -280,7 +228,6 @@ export const story = {
         result: '白雾被你收进护山灯。弟子们终于看见下坡的路，灯底亮起的那枚年轮却已经烧完。',
         change: { life: -19, power: 10, morale: 14, legacy: 32 },
         flags: { veinRepaired: true, sacrifice: true },
-        when: (state) => !state.retired,
       },
       {
         label: '分批撤退，另开灵井',
@@ -300,17 +247,16 @@ export const story = {
     ],
   },
   alchemist: {
-    id: 'alchemist',
+    id: 'alchemist', actions: ['alchemy', 'business'], sect: 'pill',
     title: '头炉新丹',
     text: '丹房复火，炉里只够炼出一枚主丹。山下药行来人等着收货，几名受伤的弟子也在门外等候。',
     options: [
       {
-        label: '服主丹冲开一关',
-        text: '由掌门试丹，提升境界和寿元。',
+        label: '服主丹，调理经脉',
+        text: '由掌门试丹，增长修为和寿元。',
         result: '你等到炉火熄透才吞下主丹。内息运转过一周，丹房梁上的灰烬随你呼出的气息齐齐落地。',
         change: { treasury: -14, life: 18, power: 9 },
-        realm: 1,
-        when: (state) => !state.retired && state.treasury >= 14 && state.realm < 3,
+        cultivation: 15,
       },
       {
         label: '与药行定下长约',
@@ -328,16 +274,16 @@ export const story = {
     ],
   },
   prodigy: {
-    id: 'prodigy',
+    id: 'prodigy', actions: ['recruit', 'teach'], when: canMeetLin,
     title: '雷灵根弟子',
     text: '林小满把折断的测灵尺放在门槛上。赤霄门愿出四十块灵石带她走，她却只问青岚宗收不收徒。',
     options: [
       {
         label: '替她炼制护脉符，收徒',
         text: '付出护脉符成本，培养她的雷灵根。',
-        result: '林小满紧张得捏裂了新腰牌。苏晚晴教她怎么认阵，第二天训练场上就多了一根避雷铜杆。',
+        result: '林小满紧张得捏裂了新腰牌。阵师教她怎么认阵，第二天训练场上就多了一根避雷铜杆。',
         change: { treasury: -10, power: 15, morale: 10, legacy: 9 },
-        flags: { lin: true },
+        flags: { metLin: true, lin: true },
         when: (state) => state.treasury >= 10,
       },
       {
@@ -345,19 +291,19 @@ export const story = {
         text: '换来现钱，弟子会记住你怎样待同门。',
         result: '林小满把断尺留在山门上。钱入了账，几位弟子却把自己的名帖从门内名册上取了下来。',
         change: { treasury: 40, fame: -8, morale: -25, legacy: -12 },
-        flags: { linSold: true },
+        flags: { metLin: true, linSold: true },
       },
       {
         label: '留她在外门试炼',
         text: '先一起查护山阵，以后再决定师承。',
         result: '林小满答应先做外门杂役。她在阵房转了一圈，说自己记得哪几块阵石是后来才换上的。',
         change: { fame: 5, power: 5 },
-        flags: { linTrial: true },
+        flags: { metLin: true, linTrial: true },
       },
     ],
   },
   thunderTrial: {
-    id: 'thunderTrial',
+    id: 'thunderTrial', actions: ['recruit', 'break'], when: canMeetLin,
     title: '试雷台失火',
     text: '一名少女在测灵时引来了天雷。林小满握着烧坏的木剑不肯放手，围观弟子都说她的灵根不祥。',
     options: [
@@ -366,7 +312,7 @@ export const story = {
         text: '护雷阵耗费现钱，林小满的灵力会更稳定。',
         result: '林小满在阵中练到能点亮一盏灯。到了晚课，她往你桌上放了一张歪歪扭扭的拜师帖。',
         change: { treasury: -15, power: 19, morale: 12, legacy: 10 },
-        flags: { lin: true, linMentored: true },
+        flags: { metLin: true, lin: true, linMentored: true }, mentor: 'lin',
         when: (state) => state.treasury >= 15,
       },
       {
@@ -374,19 +320,20 @@ export const story = {
         text: '让她参与修阵，等来年再收作弟子。',
         result: '弟子轮流和她检查阵柱。最后一轮检查，她发现护山阵底座夹着半张外宗订单。',
         change: { fame: 8, morale: 7, power: 4 },
-        flags: { linTrial: true },
+        flags: { metLin: true, linTrial: true },
       },
       {
         label: '收下赤霄门的学费补偿',
         text: '林小满会被送去赤霄门试炼。',
         result: '赤霄门来人只带了一辆空车。林小满上车时，把烧坏的木剑还给了最先教她执剑的弟子。',
         change: { treasury: 40, fame: -10, morale: -26, legacy: -8 },
-        flags: { linSold: true },
+        flags: { metLin: true, linSold: true },
       },
     ],
   },
   teaching: {
-    id: 'teaching',
+    id: 'teaching', actions: ['teach', 'recruit'],
+    when: (s) => s.year < 40 && atHome(s, 'su'),
     title: '灯下传课',
     text: '苏晚晴请你看一份外门名册。师父那辈招了九十多人，今天还能讲课的只剩老阵师一个。',
     options: [
@@ -402,7 +349,7 @@ export const story = {
         text: '请她开始主持门内事务。',
         result: '新课表由苏晚晴签字。弟子发现她比你好说话，但谁迟到都得自己扫完上山的石阶。',
         change: { morale: 15, legacy: 13 },
-        flags: { suMentored: true },
+        flags: { suMentored: true }, mentor: 'su',
       },
       {
         label: '扶持擂台，选拔护山弟子',
@@ -413,7 +360,8 @@ export const story = {
     ],
   },
   alliance: {
-    id: 'alliance',
+    id: 'alliance', actions: ['travel', 'business'],
+    when: (s) => s.year < 10 && !s.flags.luoxia,
     title: '落霞宗求援',
     text: '妖潮封住落霞宗的渡口，他们的掌门带着三名弟子前来借灵石。赤霄门正等着接管那里的灵田。',
     options: [
@@ -430,27 +378,26 @@ export const story = {
         text: '扩充财库，落霞宗会把交易诉至仙盟。',
         result: '你买下灵田的收成权，当年就有了盈余。萧掌门带着盟书来过一次，离开时把它撕成了两半。',
         change: { treasury: 23, fame: -18, legacy: -18 },
-        flags: { trade: true },
+        flags: { trade: true, refusedLuoxia: true },
       },
       {
         label: '封山练功，专心破境',
-        text: '停止援助，年份流逝之外还要额外耗寿。',
+        text: '拒绝求援，运转秘法提升修为。',
         result: '你出关时，等在阵外的弟子已经换了两班。萧掌门仍没有回信，剑阵却比以往多亮起一重。',
         change: { life: -9, power: 23, fame: -6 },
-        realm: 1,
-        when: (state) => !state.retired && state.realm < 3,
+        cultivation: 15, flags: { refusedLuoxia: true },
       },
       {
         label: '封山，让弟子加固剑阵',
-        text: '保住现有防御，耗时加固山门。',
+        text: '保住现有防御，先行加固山门。',
         result: '弟子把风雨里松动的阵石重新埋实。落霞宗的飞信从半山绕走，没有再飞回来。',
         change: { power: 10, fame: -7 },
-        when: (state) => state.retired || state.realm === 3,
+        flags: { refusedLuoxia: true },
       },
     ],
   },
   winterTown: {
-    id: 'winterTown',
+    id: 'winterTown', actions: ['business', 'alchemy'],
     title: '雪夜借炉',
     text: '山下大雪封道，镇民带孩子来敲偏门。丹房还有一炉火，但添一次灵石就得少练半季剑。',
     options: [
@@ -467,7 +414,6 @@ export const story = {
         result: '你在丹炉前待到雪停。弟子从镇上回来时，才知道你少了的那头青丝被烧进了炉膛。',
         change: { life: -17, fame: 23, morale: 14, legacy: 18 },
         flags: { sacrifice: true },
-        when: (state) => !state.retired,
       },
       {
         label: '用剩粮交换过冬药材',
@@ -479,17 +425,17 @@ export const story = {
     ],
   },
   oldSect: {
-    id: 'oldSect',
+    id: 'oldSect', actions: ['recruit', 'teach', 'travel'],
     title: '顾长风的旧账',
     text: '赤霄门送来一册账页，要用其中顾长风的名字换他下山。顾长风认得印记，承认自己曾是魔门少主。',
-    when: (state) => state.flags.gu,
+    when: (s) => s.year < 30 && atHome(s, 'gu') && !s.flags.guTrusted,
     options: [
       {
         label: '留下顾长风，联手护山',
         text: '承担他的旧事，得到完整账册。',
         result: '顾长风取出藏在断剑柄里的原账。他没求你替过去辩解，出门后便去接了最晚一班岗。',
         change: { power: 16, fame: -12, morale: 8 },
-        flags: { guTrusted: true, evidence: true },
+        flags: { guTrusted: true, evidence: true }, mentor: 'gu',
       },
       {
         label: '请他离开，把账页留下',
@@ -503,19 +449,29 @@ export const story = {
         text: '建立共同签印的规矩，给长老之间留出监督。',
         result: '顾长风第一次把阵钥交出一半。苏晚晴替他留了座位，让年轻弟子也列席听完交账。',
         change: { power: 9, legacy: 18, morale: 15 },
-        flags: { guTrusted: true, sharedCouncil: true },
+        flags: { guTrusted: true, sharedCouncil: true }, mentor: 'gu',
+        when: (s) => atHome(s, 'su'),
       },
     ],
   },
   traitor: {
-    id: 'traitor',
+    id: 'traitor', actions: ['repair', 'travel'],
+    when: (s) => s.year < 10,
     title: '护山阵里的暗手',
     text: (state) => {
-      if (state.flags.linTrial) return '林小满查到护山阵被人动过。继续追下去，她和顾长风的来历都可能被摆上青岚宗的议事桌。'
+      if (state.flags.linTrial) return '林小满查到护山阵被人动过。继续追下去，她的来历也会被摆上青岚宗的议事桌。'
       if (state.flags.linSold) return '一块护山阵石被拿走了。弟子在山下听到消息，有人愿花钱替林小满出口恶气。'
       return '护山阵被人换走了一块阵石。青岚宗的山路图出现在赤霄门手里，阵房最熟的人都有嫌疑。'
     },
     options: [
+      {
+        label: '请护送过的商队取回收据',
+        text: '请掌柜交出赤霄门订购阵石的凭证。',
+        result: '掌柜把收据从油纸里揭下来。赤霄门预订阵石的日子，比宗门报失早了整整三个月。',
+        change: { fame: 8, morale: 7 },
+        flags: { evidence: true, merchantWitness: true, oldMap: true },
+        when: (s) => s.flags.caravan,
+      },
       {
         label: '召集弟子一起对账',
         text: '厘清疑点，可能拿到赤霄门书证。',
@@ -526,10 +482,10 @@ export const story = {
             return {
               result: '林小满取来账簿夹页的订单，和苏晚晴一同指认了盗卖阵石的人。你在阵房落下她的入门印。',
               change: { fame: 12, morale: 10, power: 12 },
-              flags: { lin: true, linMentored: true, linTrial: false, evidence: revealEvidence(state) },
+              flags: { lin: true, linMentored: true, linTrial: false, evidence: canTraceOrder(state) },
             }
           }
-          if (revealEvidence(state)) {
+          if (canTraceOrder(state)) {
             return {
               result: '被压在阵石下面的收据印着赤霄门的火纹。你把原件交给苏晚晴存好，另外抄了一份留待仙盟复审。',
               flags: { evidence: true },
@@ -552,63 +508,62 @@ export const story = {
         text: '快速恢复防御，严厉处置会让弟子心寒。',
         result: '阵房的门天亮才开，护山阵重新运转。当天离山的弟子，有一半没有领走这个月的俸禄。',
         change: { power: 18, fame: -8, morale: -24, legacy: -12 },
-        flags: { ironRule: true, linTrial: false },
+        flags: { ironRule: true },
       },
     ],
   },
   debtDay: {
     id: 'debtDay',
     title: '旧债上山',
-    text: '借据还没到期，债主已堵在丹房门前。他拿出专供赤霄门执事通行的铁牌，请你现在交割。',
+    text: '十年期满，债主堵在丹房门前。他拿出专供赤霄门执事通行的铁牌，请你现在交割。',
     when: (state) => state.flags.blackDebt && !state.flags.returnedDebt,
     options: [
       {
         label: '付清本息，拿回地契',
         text: '拿回灵脉抵押，留存借据抄本。',
-        result: '苏晚晴逐枚点清灵石，拆去借契上的火纹。下次山门招徒，弟子又能用青岚宗自己的印。',
+        result: '账房逐枚点清灵石，拆去借契上的火纹。下次山门招徒，弟子又能用青岚宗自己的印。',
         change: { treasury: -32, legacy: 21, morale: 14 },
-        flags: { returnedDebt: true, evidence: true },
+        flags: { blackDebt: false, returnedDebt: true, evidence: true },
         when: (state) => state.treasury >= 32,
       },
       {
-        label: '收取宽限费，做赤霄旁支',
-        text: '短期拿到资源，宗门要交出独立印信。',
+        label: '接受收编，就此封卷',
+        text: '以山门独立为代价，抹去债契。',
         result: '借款被改成供养。赤霄门派来的执事在你旁边坐下，翻到招徒名册第一页就开始圈名字。',
-        change: { treasury: 25, power: 10, fame: -15, morale: -20, legacy: -14 },
-        flags: { annexed: true },
+        flags: { annexed: true, blackDebt: false }, end: 'annexed',
       },
       {
-        label: '扣下账册，约仙盟来查',
-        text: '债务仍在，能拿到赤霄门施压的书证。',
-        result: '借据尾页有一串参加过山门重审的宗门名字。你抄完它们，把新的催缴日期记进给仙盟的呈文。',
-        change: { fame: 10, morale: 5, legacy: -7 },
-        flags: { evidence: true },
+        label: '拿矿权抵债，留下账册',
+        text: '将地脉让给债主，弟子们得另谋出路。',
+        result: '借据尾页有一串参加过山门重审的宗门名字。你拓下那张纸，在矿门上贴了封条。',
+        change: { fame: -7, morale: -12, legacy: -15 },
+        flags: { evidence: true, blackDebt: false, returnedDebt: true },
       },
     ],
   },
   linAfter: {
-    id: 'linAfter',
+    id: 'linAfter', actions: ['teach', 'recruit', 'train'],
     title: '雷响南院',
     text: (state) => {
       if (state.flags.linSold) return '林小满带着赤霄门发给她的试炼名牌回到山下。她托人问青岚宗，旧日的剑课还算不算数。'
-      return '林小满练到天明，南院的石灯全亮了。苏晚晴把课表递给你，问要不要挑一年专门教她。'
+      return '林小满练到天明，南院的石灯全亮了。她的双手还在轻颤，直说不打紧。'
     },
-    when: (state) => state.flags.lin || state.flags.linTrial || state.flags.linSold,
+    when: (s) => s.year < 40 && (atHome(s, 'lin') || s.flags.linTrial || s.flags.linSold),
     options: [
       {
         label: '替小满撑过雷劫',
         text: '掌门折损寿元，替她护住经脉。',
         result: '最后一道雷打偏了条脊瓦。林小满从阵心下来，先跪着给你绑好伤处，才将拜师的礼行全。',
         change: { life: -18, power: 21, morale: 17, legacy: 15 },
-        flags: { lin: true, linMentored: true, linTrial: false, linSold: false, sacrifice: true },
-        when: (state) => !state.retired && !state.flags.linSold,
+        mentor: 'lin', flags: { lin: true, linMentored: true, linTrial: false, linSold: false, sacrifice: true },
+        when: (state) => !state.flags.linSold,
       },
       {
         label: '为小满购置护身阵',
         text: '耗费灵石，给她日常修炼的安全地点。',
         result: '新阵只给修阵弟子留了一把钥匙。林小满接过它，有空就带还未筑基的同门来练阵。',
         change: { treasury: -16, power: 15, morale: 15, legacy: 17 },
-        flags: { lin: true, linMentored: true, linTrial: false, linSold: false },
+        mentor: 'lin', flags: { lin: true, linMentored: true, linTrial: false, linSold: false },
         when: (state) => state.treasury >= 16 && !state.flags.linSold,
       },
       {
@@ -616,7 +571,7 @@ export const story = {
         text: '以青岚宗名义承认当初过错，请她自行去留。',
         result: '林小满听完道歉，把赤霄门给的名牌撇进河里。她说先回来把以前那堂剑课上完。',
         change: { fame: 10, morale: 19, legacy: 8, power: 11 },
-        flags: { lin: true, linMentored: true, linSold: false },
+        mentor: 'lin', flags: { lin: true, linMentored: true, linSold: false },
         when: (state) => state.flags.linSold,
       },
       {
@@ -624,7 +579,7 @@ export const story = {
         text: '由她自己积累经验，与同门建立信任。',
         result: '她教弟子围着避雷铜杆站一圈，一遍遍让他们打开手掌，直到谁手中的火星都能稳住。',
         change: { morale: 11, fame: 9, power: 5, legacy: 9 },
-        flags: { lin: true, linMentored: true, linTrial: false },
+        mentor: 'lin', flags: { lin: true, linMentored: true, linTrial: false },
         when: (state) => !state.flags.linSold,
       },
       {
@@ -637,127 +592,103 @@ export const story = {
     ],
   },
   whiteHair: {
-    id: 'whiteHair',
+    id: 'whiteHair', actions: ['train', 'break'],
     title: '掌门白发',
-    text: (state) => {
-      if (state.retired) return '苏晚晴把重审那天要用的印信和账卷摆进议事堂。退位之后，你仍可以帮他们决定最后要守住什么。'
-      if (state.life < 12) return '你在案上摊开空白的传位玉简。苏晚晴看着你握笔的手，说审查只剩一年，她能替你过去。'
-      if (state.flags.ironRule) return '清洗之后的第一次议事会没有坐满。苏晚晴留着几把空椅，把该由谁出面迎审的事写在黑板上。'
-      return '你在铜镜里看见一缕白发。苏晚晴把传位玉简放在桌上，问仙盟来时，是你迎审，还是下一任掌门迎审。'
-    },
+    text: '铜镜里多出一缕白发。你伸手去摸，它像一根琴弦，发出了师父失踪那夜的雷声。',
+    when: (s) => s.life <= 30,
     options: [
       {
-        ...successors.su,
-        when: (state) => !state.retired,
-        resolve: (state) => state.flags.suMentored ? { change: { legacy: 32, morale: 12 } } : {},
+        label: '对镜推演师父的渡劫法',
+        text: '冒着折寿的风险，拼合那枚玉简。',
+        result: '散在镜面上的字终于连成一行。师父的最后一道法诀，竟是向山门求救。',
+        change: { life: -8 }, cultivation: 20, flags: { jade: true },
       },
       {
-        label: '请首徒接掌',
-        result: '',
-        when: (state) => !state.retired && Boolean(candidate(state)),
-        resolve: (state) => successors[candidate(state)] ?? {},
-      },
-      trainAtThreshold,
-      {
-        label: '补完门规，准备迎审',
-        text: '把招徒、用钱、修阵的规矩写清楚。',
-        result: '你把玉简翻过来当作门规底稿，先请最晚拜师的弟子提一条意见。收上来的第一条是让新徒也能跟着修阵。',
-        change: { legacy: 13, fame: 6, morale: 9 },
-        when: (state) => state.retired || !candidate(state) || state.realm === 3,
+        label: '续写传承手记',
+        text: '记下自己走过的弯路，送到讲堂。',
+        result: '翻到第一页，最小的弟子笑了好久。他头一次知道掌门也曾把剑拿反。',
+        change: { legacy: 13, morale: 9 },
       },
     ],
   },
   council: {
-    id: 'council',
-    title: '山门交印',
-    text: (state) => {
-      if (state.flags.guTrusted && state.flags.lin) return '顾长风把剑横在桌上，林小满把练雷课表卷了三次才拿来。苏晚晴留出掌门的位置，问大家十年后各想做什么。'
-      return '苏晚晴召集愿意接任的人，请他们带一件最想留给青岚宗的东西。天黑之后，议事厅的座位换了一轮。'
-    },
-    when: (state) => !state.retired,
+    id: 'council', actions: ['teach', 'recruit'],
+    title: '议事堂里的一把空椅',
+    text: '新弟子提议给议事堂添一把轮值的椅子，让管账、练剑、修阵的人都能坐一回。',
+    when: (s) => s.year < 60 && !s.flags.sharedCouncil,
     options: [
       {
-        ...successors.su,
-        resolve: (state) => state.flags.guTrusted && state.flags.lin
-          ? {
-              flags: { namedHeir: true, sharedCouncil: true },
-              result: '苏晚晴执印，顾长风教剑，林小满传雷法。新规矩是三人每隔一季换一张椅子，好记得别人眼里的宗门是什么样。',
-            }
-          : {},
-      },
-      {
-        ...successors.gu,
-        when: (state) => state.flags.gu && state.flags.guTrusted,
-      },
-      {
-        ...successors.lin,
-        when: (state) => state.flags.lin && (state.flags.linMentored || state.morale >= 65),
-      },
-      {
-        label: '留任，按三堂会签治宗',
-        text: '暂缓交印，让账房、阵楼和讲堂共同议事。',
+        label: '准三堂会签，轮流主事',
+        text: '正式交印前，你仍掌管青岚宗。',
         result: '掌门印下面多出三方小印。有人反对时，账目得在掌灯前解释给整个议事厅听。',
         change: { morale: 12, legacy: 16, fame: 9 },
         flags: { sharedCouncil: true },
-        when: (state) => !state.flags.guTrusted || !state.flags.lin,
+      },
+      {
+        label: '由首徒试掌一日阵钥',
+        text: '交出护山阵的钥匙，让弟子独当一面。',
+        when: (s) => s.heirValid,
+        result: '首徒把阵钥交还时，讲明了山门最薄弱的三处。你让阵师把新发现全录进旧阵图。',
+        change: { power: 14, morale: 6 }, flags: { oldMap: true },
+      },
+      {
+        label: '留一把空椅，等师父归来',
+        result: '当年掌门坐过的椅子挪到了窗前。从那里看出去，恰能瞧见旧阵留下的纹路。',
+        change: { power: 6, fame: 6 }, flags: { oldMap: true },
       },
     ],
   },
   ancestorVault: {
-    id: 'ancestorVault',
+    id: 'ancestorVault', actions: ['travel', 'train'],
     title: '祖师遗蜕',
     text: (state) => state.flags.ancestralClue
       ? '残印指到后山石室。室中祖师的遗蜕还睁着眼，一封写给末代掌门的字条搁在膝头。'
-      : '苏晚晴翻出师父留下的后山钥匙。石室里的遗蜕已留存百年，只等现任掌门自己决定如何处置。',
-    when: (state) => !state.retired && (state.flags.ancestralClue || state.life <= 30),
+      : '你翻出师父留下的后山钥匙。石室里的遗蜕已留存百年，只等现任掌门自己决定如何处置。',
+    when: (state) => (state.flags.ancestralClue || state.life <= 30),
     options: [
       {
-        label: '封存祖师遗骨，传位守脉',
+        label: '封存祖师遗骨，留下旧章',
         text: '留下祖师法门，让下一任掌门守住石室。',
-        result: '你把那封字条原封不动压在阵图底下。接印的人学会了每年检查旧锁，也知道石室的门可以一直关着。',
+        result: '你把那封字条原封不动压在阵图底下。值夜弟子学会了每年检查旧锁，也知道石室的门可以一直关着。',
         change: { legacy: 37, morale: 9, fame: 6 },
-        flags: { ancestralClue: true, ancestralRelic: true, namedHeir: true },
-        retired: true,
-        resolve: (state) => ({ heir: candidate(state) ?? 'su' }),
+        flags: { ancestralClue: true, ancestralRelic: true },
       },
       {
         label: '向遗骨借一口灵气',
-        text: '延寿并推进境界，消耗祖师留下的灵气。',
+        text: '延寿并提升修为，消耗祖师留下的灵气。',
         result: '你在石室坐了三日，出门时觉得肩上的袍子比往年轻。石室的旧锁从此再也没有自己转动过。',
         change: { life: 24, legacy: -15, power: 15 },
         flags: { ancestralClue: true, ancestralRelic: true },
-        realm: 1,
+        cultivation: 20,
       },
       {
-        label: '以遗蜕施展夺舍禁术',
-        text: '保全个人寿元，弟子会发现掌门变了样子。',
-        result: '你听见苏晚晴在门外轻叩三声，那是多年的暗号。等你开口说出她的名字，她没有把门推开。',
-        change: { life: 35, fame: -22, morale: -19, legacy: -10 },
+        label: '夺舍遗蜕，就此封卷',
+        text: '换一具身躯，结束这一世。',
+        result: '你听见守门弟子轻叩三声。你应了一声，他却在外面拔剑喝问来者何人。',
+        end: 'possession',
         flags: { ancestralClue: true, possession: true },
       },
     ],
   },
   peakPass: {
-    id: 'peakPass',
+    id: 'peakPass', actions: ['break', 'train'],
     title: '雷云压顶',
-    text: '元明台上聚起一重雷云。顾长风说那是破境的兆头，苏晚晴则认出上次吞掉师父的雷也聚在这里。',
-    when: (state) => !state.retired,
+    text: '元明台上聚起一重雷云。云中浮出半幅古阵图，正如上次吞没师父的雷云。',
+    when: (s) => s.realm >= 1,
     options: [
       {
-        label: '独自上台渡关',
-        text: '消耗大量寿元，换取一重境界和山门战力。',
-        result: '你在阙台上站到雷云散尽。顾长风在最下一级阶梯等你，看第一眼就把准备好的寿礼换成了白发梳。',
+        label: '独自上台，参悟雷法',
+        text: '消耗大量寿元，领悟师父的功法，换取修为和战力。',
+        result: '你在阙台上站到雷云散尽。你摸了摸鬓角，一捋头发白得像雪。',
         change: { life: -23, power: 28, fame: 15 },
-        realm: 1,
-        when: (state) => !state.retired && state.realm < 3,
+        cultivation: 30, flags: { jade: true },
       },
       {
         label: '引雷入护山阵',
         text: '保住即将断裂的几个阵眼，驱走雷云。',
-        result: '散开的雷光顺着阵缝落进灵渠。苏晚晴带阵修复查时，还能用手摸到水流里新长的一截石脊。',
+        result: '散开的雷光顺着阵缝落进灵渠。你带阵修复查时，还能用手摸到水流里新长的一截石脊。',
         change: { life: -12, legacy: 25, power: 14 },
         flags: { veinRepaired: true, sacrifice: true },
-        when: (state) => !state.retired,
       },
       {
         label: '关阙台，修养旧伤',
@@ -775,21 +706,25 @@ export const story = {
     options: [
       {
         label: '请护山弟子当众比武',
-        text: '以战力迎审。战力不足时，弟子受伤可能导致山门失守。',
+        text: '战力达到 55 即通过。未达标将败阵。',
         result: '校剑钟响了三轮。轮到执事记成绩时，赤霄门的交割文书还整整齐齐压在案底。',
         change: { fame: 12 },
         flags: { review: 'duel' },
         resolve: (state) => state.power >= 55 ? {} : {
           result: '校剑台的护栏断了一根。你领着负伤的弟子退下，听见仙盟执事重新叫了赤霄门的名字。',
-          change: { power: -25, fame: -11 },
+          change: { power: -25, fame: -11 }, flags: { review: 'duel', reviewFailed: true },
         },
       },
       {
         label: '开仓赈济，请山民联名',
-        text: '用灵石支援山民，依靠声望和弟子人心迎审。',
+        text: '人心达到 55 即通过，失利也要付出灵石。',
         result: '从镇上走来的人把连夜写的请愿贴满了长案。苏晚晴核对最后一个名字时，船队还停在山门前。',
         change: { treasury: -15, fame: 13, morale: 9, legacy: 8 },
-        flags: { review: 'relief' },
+        flags: { review: 'relief', villages: true },
+        resolve: (s) => s.morale >= 55 ? {} : {
+          result: '到场的弟子连粮袋都搬不齐。山下来的乡亲迟迟没等到米，慢慢散了。',
+          change: { treasury: -15, morale: -4 }, flags: { review: 'relief', reviewFailed: true },
+        },
         when: (state) => state.treasury >= 15,
       },
       {
@@ -803,23 +738,18 @@ export const story = {
       {
         label: '公开赤霄门的账契',
         text: '呈递查得的确切书证，要求撤下交割文书。',
-        result: '你把借契与阵石订单排到赤霄门的火纹印记旁。仙盟执事握了很久的印，最终落在那份撤销交割的文书上。',
+        result: '你把书证排到赤霄门的火纹印记旁。仙盟执事握了很久的印，最终落在那份撤销交割的文书上。',
         change: { fame: 16, morale: 8, legacy: 14 },
-        flags: { review: 'expose', annexed: false, returnedDebt: true },
+        flags: { review: 'expose', exposed: true, blackDebt: false, returnedDebt: true },
         when: (state) => state.flags.evidence,
       },
       {
-        label: '由继任掌门出面',
-        text: '呈上交印文书，用宗门的传承迎审。',
-        result: '接印的人先禀明师承，接着念出青岚宗还在求学的每一个名字。执事合起审查册，问新弟子明年何时入门。',
+        label: (s) => '请首徒' + s.people[s.heir].name + '代为迎审',
+        text: '由首徒代为陈情，掌门仍然在任。',
+        result: '首徒禀明师承，接着念出青岚宗还在求学的每一个名字。执事合起审查册，问新弟子明年何时入门。',
         change: { fame: 11, morale: 9, legacy: 15 },
         flags: { review: 'heir' },
-        when: (state) => Boolean(state.heir) || Boolean(candidate(state)),
-        resolve: (state) => {
-          const next = state.heir ? {} : { heir: candidate(state), retired: true }
-          if (state.flags.sharedCouncil) next.change = { fame: 11, morale: 14, legacy: 20 }
-          return next
-        },
+        when: (s) => s.heirValid && s.morale >= 50,
       },
       {
         label: '退出仙盟，将讲堂迁入深山',
@@ -830,15 +760,5 @@ export const story = {
       },
     ],
   },
+  ...timeline,
 }
-
-export const stages = [
-  ['ledger', 'oreLease', 'market'],
-  ['swordsman', 'sealFragment', 'beastGate'],
-  ['drought', 'mistPass', 'alchemist'],
-  ['prodigy', 'thunderTrial', 'teaching'],
-  ['alliance', 'winterTown', 'oldSect'],
-  ['traitor', 'debtDay', 'linAfter'],
-  ['whiteHair', 'council', 'ancestorVault', 'peakPass'],
-  ['review'],
-]

@@ -1,7 +1,7 @@
-import { copyFile, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { sects } from '../src/story.js';
+import { sects } from '../src/sects.js';
 
 const project = fileURLToPath(new URL('../', import.meta.url));
 const overlay = join(project, 'interest-card');
@@ -22,12 +22,14 @@ const shell = {
   RecommendReasonSuffix: '掌门模拟器',
 };
 
-function resolveHeroUrl() {
-  const value = process.env.QINGLAN_CARD_HERO_URL?.trim();
-  if (!value) return null;
+function assetUrl(kind) {
+  const value = process.env[`QINGLAN_CARD_${kind}_URL`]?.trim();
+  if (!value) return undefined;
   const url = new URL(value);
-  if (url.protocol !== 'https:') throw new Error('落地页主图需使用平台返回的 HTTPS 素材地址。');
-  return value;
+  if (url.protocol !== 'https:' || url.username || url.password) {
+    throw new Error(`${kind} 需使用平台返回的 HTTPS 素材地址。`);
+  }
+  return url.href;
 }
 
 async function write(relativePath, contents) {
@@ -59,17 +61,24 @@ async function exists(relativePath) {
 async function verifyTemplate() {
   await readJson('.dycard/project.json');
   const routing = await readJson('config/card-routing.json');
-  if (routing.server_deploy_mode !== 'none' || routing.serverArtifacts?.serverFileEmpty !== true
-      || routing.serverArtifacts?.closedDomainServerFileEmpty !== true
-      || !Array.isArray(routing.cardData?.routes) || routing.cardData.routes.length !== 0) {
+  if (
+    routing.server_deploy_mode !== 'none' ||
+    routing.serverArtifacts?.serverFileEmpty !== true ||
+    routing.serverArtifacts?.closedDomainServerFileEmpty !== true ||
+    !Array.isArray(routing.cardData?.routes) ||
+    routing.cardData.routes.length !== 0
+  ) {
     throw new Error('请使用官方无业务服务端模板，准备好卡面与落地页后再应用。');
   }
   const requirements = [
-    'opencard/src/services/card-data.ts', 'src/components/custom-nav-space.tsx',
-    `${cardPage}/index.tsx`, `${landingPage}/index.tsx`,
+    'opencard/src/services/card-data.ts',
+    'src/components/custom-nav-space.tsx',
+    'src/app.css',
+    `${cardPage}/index.tsx`,
+    `${landingPage}/index.tsx`,
   ];
   for (const file of requirements) {
-    if (!await exists(file)) throw new Error(`抖音兴趣卡模板缺少 ${file}`);
+    if (!(await exists(file))) throw new Error(`抖音兴趣卡模板缺少 ${file}`);
   }
   const feed = await readJson('feed/feed-card.json');
   if (feed.TemplateType !== 5 || feed.TemplateStyleType !== 6 || feed.DataFetchMode !== 'dynamic') {
@@ -78,19 +87,31 @@ async function verifyTemplate() {
   return feed;
 }
 
-function makeCardData() {
-  const names = { treasury: '财库', power: '战力', fame: '声望', morale: '人心', life: '寿元', legacy: '香火' };
+function makeCardData(art) {
+  const names = {
+    treasury: '财库',
+    power: '战力',
+    fame: '声望',
+    morale: '人心',
+    life: '寿元',
+    legacy: '香火',
+  };
   return {
-    contractVersion: '1',
+    contractVersion: '2',
     displayMode: 'initial',
     views: {
       initial: {
-        prompt: '给青岚宗留一门传承',
-        situation: '师父渡劫后未归。仙盟给你十年，青岚宗只剩三十块灵石。',
+        prompt: '这一世，能守青岚宗多少年？',
+        situation: '七名弟子，三十块灵石。你以何道立宗？',
+        scene: art.hero ?? art.sun,
+        sheet: art.choices || art.sheet,
+        singleRow: !!art.choices,
         options: sects.map(({ id, title, change }) => ({
           id,
-          title,
-          summary: Object.entries(change).map(([key, value]) => `${names[key] ?? key} ${value > 0 ? '+' : ''}${value}`).join(' · '),
+          title: title.replace(/立宗$/, ''),
+          changes: Object.entries(change)
+            .filter(([, value]) => value)
+            .map(([key, value]) => ({ label: names[key] ?? key, value })),
         })),
       },
     },
@@ -99,35 +120,74 @@ function makeCardData() {
 
 try {
   const feed = applying ? await verifyTemplate() : null;
-  const heroUrl = resolveHeroUrl();
+  const art = {
+    hero: assetUrl('HERO'),
+    sun: assetUrl('SUN'),
+    sheet: assetUrl('SHEET'),
+    icons: assetUrl('ICONS'),
+    choices: assetUrl('CHOICES'),
+    young: assetUrl('YOUNG'),
+    elder: assetUrl('ELDER'),
+    master: assetUrl('MASTER'),
+  };
   const overlayFiles = [
     'DESIGN.md',
-    'opencard/card-data/types.ts', 'opencard/src/services/card-data-source.ts',
-    `${cardPage}/index.tsx`, `${cardPage}/index.css`, `${cardPage}/open-landing.ts`,
-    `${landingPage}/index.tsx`, `${landingPage}/index.css`, `${landingPage}/index.config.ts`, 'src/sect-game/engine.d.ts',
+    'opencard/card-data/types.ts',
+    'opencard/src/services/card-data-source.ts',
+    `${cardPage}/index.tsx`,
+    `${cardPage}/index.css`,
+    `${cardPage}/open-landing.ts`,
+    `${landingPage}/index.tsx`,
+    `${landingPage}/panels.tsx`,
+    `${landingPage}/index.css`,
+    `${landingPage}/index.config.ts`,
+    'src/sect-game/game.d.ts',
+    'src/sect-game/profile.d.ts',
   ];
   for (const file of overlayFiles) await copy(join(overlay, file), file);
-  for (const file of ['engine.js', 'story.js', 'endings.js']) {
-    await copy(join(project, 'src', file), `src/sect-game/${file}`);
+  // Include both rulesets and all shared modules, never the browser DOM entry.
+  for (const folder of ['', 'v1']) {
+    const source = join(project, 'src', folder);
+    for (const file of await readdir(source)) {
+      if (!file.endsWith('.js') || ['app.js', 'ui.js', 'feed.js', 'card.js', 'markup.js'].includes(file))
+        continue;
+      await copy(join(source, file), join('src/sect-game', folder, file));
+    }
   }
-  await write('src/sect-game/hero-art.ts', `export const heroUrl: string | null = ${JSON.stringify(heroUrl)}\n`);
-  await write('opencard/card-data/local-data.ts', [
-    "import type { CardData } from './types'",
-    '',
-    `export const localCardData: CardData = ${JSON.stringify(makeCardData(), null, 2)}`,
-    '',
-  ].join('\n'));
+  const landingArt = { ...art };
+  delete landingArt.choices;
+  await write(
+    'src/sect-game/hero-art.ts',
+    `export const art: Partial<Record<'hero' | 'sun' | 'sheet' | 'icons' | 'young' | 'elder' | 'master', string>> = ${JSON.stringify(landingArt, null, 2)}\n`,
+  );
+  await write(
+    'opencard/card-data/local-data.ts',
+    [
+      "import type { CardData } from './types'",
+      '',
+      `export const localCardData: CardData = ${JSON.stringify(makeCardData(art), null, 2)}`,
+      '',
+    ].join('\n'),
+  );
 
   if (feed) {
+    // Keep the SDK theme and process our type scale through the template's Tailwind entry.
+    const css = (await readFile(join(output, 'src/app.css'), 'utf8')).replace(/^\uFEFF/, '');
+    if (!/@import\s+['"]\.\/pages\/index\/index\.css['"]/.test(css)) {
+      await write('src/app.css', css.trimEnd() + '\n@import "./pages/index/index.css";\n');
+    }
     if (await exists('opencard/src/utils/navigate-to-mini-program.ts')) {
-      await write(`${cardPage}/open-landing.ts`, [
-        "import { navigateToMiniProgram } from '@/utils/navigate-to-mini-program'",
-        '',
-        'export function openLanding(taro: openCardTaro, path: string) {',
-        '  return navigateToMiniProgram(taro, { path })',
-        '}',
-        '',
-      ].join('\n'));
+      await write(
+        `${cardPage}/open-landing.ts`,
+        [
+          "import { navigateToMiniProgram } from '@/utils/navigate-to-mini-program'",
+          '',
+          'export function openLanding(taro: openCardTaro, path: string) {',
+          '  return navigateToMiniProgram(taro, { path })',
+          '}',
+          '',
+        ].join('\n'),
+      );
     }
     await write('feed/feed-card.json', `${JSON.stringify({ ...feed, ...shell }, null, 2)}\n`);
   } else {

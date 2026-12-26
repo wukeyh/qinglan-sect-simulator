@@ -1,90 +1,158 @@
-.sect-card {
-  box-sizing: border-box;
+.widget-root {
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  box-sizing: border-box;
   width: 100%;
   height: 100%;
-  padding: 5vh 5vw;
-  border: 1px solid #54766d;
-  border-radius: 16px;
-  background: #102321;
+  border: 1px solid #b7a683;
+  border-radius: 12px;
+  background-color: rgba(247, 241, 223, 0.97);
   overflow: hidden;
 }
 
-.sect-card-heading,
-.sect-card-result,
-.sect-card-empty {
+.sect-card-scene {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  justify-content: flex-end;
+  background-color: #2b5148;
+  background-image: linear-gradient(155deg, #678978, #1d443a 70%);
+  background-size: cover;
+  background-position: 50% 42%;
+}
+
+.sect-card-heading {
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
+  padding: 30px 14px 12px;
+  background-image: linear-gradient(180deg, rgba(11, 43, 37, 0), rgba(11, 43, 37, 0.86) 36%, #0b2b25);
 }
 
 .sect-card-title {
-  color: #ede7ce;
-  font-size: 24px;
+  flex-shrink: 0;
+  color: #ffebbc;
+  font-size: 21px;
   font-weight: 700;
-  line-height: 30px;
-  margin: 0 0 8px;
+  line-height: 29px;
 }
 
 .sect-card-intro {
-  color: #baccc0;
-  font-size: 14px;
-  line-height: 20px;
-}
-
-.sect-card-options {
-  display: flex;
-  flex-direction: row;
   flex-shrink: 0;
-  margin: 12px -3px;
-}
-
-.sect-card-choice {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  height: 44px;
-  margin: 0 3px;
-  padding: 0 4px;
-  border: 1px solid #54766d;
-  border-radius: 8px;
-  background: #1b3530;
-}
-
-.sect-card-choice-title {
-  color: #f4ebd2;
-  font-size: 14px;
-  line-height: 18px;
-}
-
-.sect-card-selected {
-  background: #355347;
-  border-color: #d6bd83;
-}
-
-.sect-card-feedback {
-  color: #d6bd83;
+  margin-top: 4px;
+  color: #fff9e7;
   font-size: 13px;
   line-height: 18px;
 }
 
-.sect-card-continue {
+.sect-card-footer {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  padding: 10px 12px 12px;
+}
+
+.sect-card-options,
+.sect-card-result {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+.sect-card-choice {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  height: 80px;
+  margin: 0 3px;
+  padding: 0;
+  border: 1px solid #d0c2a3;
+  border-radius: 6px;
+  background-color: #fffaec;
+}
+
+.sect-card-selected {
+  background-color: #e2ebdd;
+  border: 2px solid #316c59;
+}
+
+.sect-card-picture {
+  flex-shrink: 0;
+  width: 46px;
+  border-radius: 23px;
+  height: 46px;
+  background-size: 300% 200%;
+  background-repeat: no-repeat;
+}
+
+.sect-card-seal {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 42px;
-  margin: 10px 0 0;
+  width: 32px;
+  height: 32px;
+  margin-bottom: 6px;
+  border: 1px solid #a63e25;
+  border-radius: 5px;
+}
+
+.sect-card-seal-text {
+  flex-shrink: 0;
+  color: #a63e25;
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.sect-card-choice-title {
+  flex-shrink: 0;
+  color: #173f38;
+  font-size: 16px;
+  line-height: 21px;
+  font-weight: 700;
+}
+
+.sect-card-result {
+  height: 32px;
+}
+
+.sect-card-gain,
+.sect-card-cost {
+  flex-shrink: 0;
+  margin: 0 8px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 19px;
+}
+
+.sect-card-gain { color: #236050; }
+.sect-card-cost { color: #a33b26; }
+
+.sect-card-continue {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  margin: 0 3px;
   padding: 0 8px;
-  border-radius: 8px;
-  background: #d6bd83;
+  border: 1px solid #9e895d;
+  border-radius: 6px;
+  background-color: #173f38;
+  background-image: linear-gradient(90deg, #163d34, #286052 52%, #163d34);
 }
 
 .sect-card-continue-title {
-  color: #102321;
-  font-size: 14px;
+  flex-shrink: 0;
+  color: #ffebbc;
+  font-size: 17px;
   font-weight: 700;
-  line-height: 18px;
+  line-height: 22px;
 }

@@ -1,0 +1,14 @@
+@import './base.css';
+@import './shell.css';
+@font-face {
+  font-family: QinglanBrush;
+  src: url('../assets/compact/card.woff2') format('woff2');
+  font-display: swap;
+}
+:root {
+  --paint: url('../assets/compact/sect.webp');
+  --sheet: url('../assets/compact/choices.webp');
+}
+.feedwrap .sect .art {
+  background-size: 300% 100%;
+}

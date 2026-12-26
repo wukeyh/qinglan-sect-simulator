@@ -21,7 +21,7 @@ export default function IndexPage() {
   const navigationBusy = useRef(false)
   const [data, setData] = useState<CardData | null>(null)
   const [loading, setLoading] = useState(true)
-  const [selectedId, setSelectedId] = useState('')
+  const [selectedId, setSelectedId] = useState('sword')
   const [opening, setOpening] = useState(false)
   const [failed, setFailed] = useState(false)
 
@@ -39,7 +39,9 @@ export default function IndexPage() {
     try {
       const payload = await resolveCardData(taro, loadRef.current)
       const options = payload?.views.initial?.options
-      if (mounted.current) setData(Array.isArray(options) && options.length === 3 ? payload : null)
+      const valid = Array.isArray(options) && options.length === 3
+        && options.every((item) => Array.isArray(item.changes) && item.changes.length === 2)
+      if (mounted.current) setData(valid ? payload : null)
     } catch {
       if (mounted.current) setData(null)
     } finally {
@@ -63,18 +65,18 @@ export default function IndexPage() {
   })
 
   const initial = data?.views.initial
-  const selected = initial?.options.find(({ id }) => id === selectedId)
+  const selected = initial?.options.find(({ id }) => id === selectedId) ?? initial?.options[0]
 
   async function continueWithSect() {
     const taro = taroRef.current
-    if (!taro || navigationBusy.current) return
+    if (!taro || !selected || navigationBusy.current) return
     navigationBusy.current = true
     setOpening(true)
     setFailed(false)
     try {
-      const path = selected
-        ? `pages/index/index?sect=${encodeURIComponent(selected.id)}&entry=${entryRef.current}`
-        : 'pages/index/index'
+      // Preserve the same entry through retries and back-navigation.
+      if (!entryRef.current) entryRef.current = `${Date.now().toString(36)}-${selected.id}`
+      const path = `pages/index/index?sect=${encodeURIComponent(selected.id)}&entry=${entryRef.current}`
       await openLanding(taro, path)
     } catch {
       setFailed(true)
@@ -85,45 +87,48 @@ export default function IndexPage() {
   }
 
   return (
-    <View className='sect-card' __lynx_timing_flag='__lynx_timing_actual_fmp'>
-      {initial ? <>
+    <View className='widget-root'>
+      <View className='sect-card-scene' __lynx_timing_flag='__lynx_timing_actual_fmp'
+        style={initial?.scene ? { backgroundImage: `url("${initial.scene}")` } : {}}>
         <View className='sect-card-heading'>
-          <Text className='sect-card-title'>{initial.prompt}</Text>
-          <Text className='sect-card-intro'>{initial.situation}</Text>
+          {initial && <Text className='sect-card-title'>{initial.prompt}</Text>}
+          <Text className='sect-card-intro'>
+            {initial?.situation ?? (loading ? '正在展开宗门簿……' : '暂时无法展开宗门簿。')}
+          </Text>
         </View>
+      </View>
+      {initial && selected ? <View className='sect-card-footer'>
         <View className='sect-card-options'>
-          {initial.options.map(({ id, title }) => (
-            <Button
-              className={id === selectedId ? 'sect-card-choice sect-card-selected' : 'sect-card-choice'}
-              disabled={opening}
-              key={id}
-              onClick={() => {
-                if (id !== selectedId) entryRef.current = `${Date.now().toString(36)}-${id}`
+          {initial.options.map(({ id, title }, index) => (
+            <Button className={id === selected.id ? 'sect-card-choice sect-card-selected' : 'sect-card-choice'}
+              disabled={opening} key={id} onClick={() => {
+                if (id !== selected.id) entryRef.current = ''
                 setSelectedId(id)
                 setFailed(false)
-              }}
-            >
-              <Text className='sect-card-choice-title'>{title}</Text>
+              }}>
+              {initial.sheet
+                ? <View className='sect-card-picture' style={{ backgroundImage: `url("${initial.sheet}")`, backgroundSize: initial.singleRow ? '300% 100%' : '300% 200%', backgroundPosition: `${index * 50}% 0%` }} />
+                : <View className='sect-card-seal'><Text className='sect-card-seal-text'>{id === 'beast' ? '兽' : title[0]}</Text></View>}
+              <Text className='sect-card-choice-title'>{id === selected.id ? '✓ ' : ''}{title}</Text>
             </Button>
           ))}
         </View>
         <View className='sect-card-result'>
-          <Text className='sect-card-feedback'>
-            {selected?.summary ?? '先选一门传承，看看宗门起点。'}
-          </Text>
+          {failed ? <Text className='sect-card-cost'>山门暂未开启，请再试一次。</Text>
+            : selected.changes.map(({ label, value }) => (
+              <Text className={value > 0 ? 'sect-card-gain' : 'sect-card-cost'} key={label}>
+                {label} {value > 0 ? '+' : ''}{value}
+              </Text>
+            ))}
         </View>
-      </> : <View className='sect-card-empty'>
-        <Text className='sect-card-intro'>{loading ? '正在展开宗门簿……' : '暂时无法展开宗门簿。'}</Text>
-        {!loading && <Button className='sect-card-continue' onClick={() => void loadCard()}>
+        <Button className='sect-card-continue' disabled={opening} onClick={() => void continueWithSect()}>
+          <Text className='sect-card-continue-title'>{opening ? '开启山门中' : `以${selected.title}立宗`}</Text>
+        </Button>
+      </View> : !loading && <View className='sect-card-footer'>
+        <Button className='sect-card-continue' onClick={() => void loadCard()}>
           <Text className='sect-card-continue-title'>重新加载</Text>
-        </Button>}
+        </Button>
       </View>}
-      {failed && <Text className='sect-card-feedback'>山门暂未开启，请再试一次。</Text>}
-      <Button className='sect-card-continue' disabled={opening} onClick={() => void continueWithSect()}>
-        <Text className='sect-card-continue-title'>
-          {opening ? '开启山门中' : selected ? '以此开宗' : '进入青岚宗'}
-        </Text>
-      </Button>
     </View>
   )
 }

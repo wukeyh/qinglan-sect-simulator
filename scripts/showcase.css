@@ -1,0 +1,146 @@
+#board {
+  max-width: 844px;
+  margin: auto;
+}
+#nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 3px;
+  border-bottom: 1px solid var(--border, #d5d9d6);
+}
+.nav-item {
+  font-size: 14px;
+  min-height: 40px;
+  flex: 1;
+  white-space: nowrap;
+  text-align: center;
+  position: relative;
+  color: var(--muted-foreground, #747976);
+}
+.nav-item[aria-pressed='true'] {
+  font-weight: 650;
+  color: var(--foreground, #143f35);
+}
+.nav-item[aria-pressed='true']:after {
+  content: '';
+  display: block;
+  position: absolute;
+  bottom: -1px;
+  left: 12%;
+  right: 12%;
+  height: 2px;
+  background: currentColor;
+  border-radius: 99px;
+}
+.nav-item:hover,
+.reset:hover {
+  color: var(--foreground, #193d33);
+}
+#pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.demo {
+  min-width: 0;
+}
+.caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 1.4;
+  min-height: 48px;
+}
+.caption strong {
+  font-weight: 550;
+}
+.sizebox {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+}
+.sizebox > span {
+  font-size: 12px;
+  color: var(--muted-foreground, #737c76);
+  font-variant-numeric: tabular-nums;
+  margin-right: 5px;
+}
+.size,
+.reset {
+  font-size: 12px;
+  text-align: center;
+  min-width: 29px;
+  min-height: 28px;
+  border-radius: var(--radius, 5px);
+  color: var(--muted-foreground, #727974);
+}
+.size[aria-pressed='true'] {
+  background: var(--secondary, #e1e9e5);
+  color: var(--secondary-foreground, #204438);
+}
+#note {
+  font-size: 13px;
+  min-height: 50px;
+  color: var(--muted-foreground, #636d67);
+  line-height: 1.7;
+  margin-top: 12px;
+}
+
+.stage {
+  height: 664px;
+  border-radius: var(--radius, 12px);
+  overflow: hidden;
+  position: relative;
+}
+.stage .device {
+  height: 100%;
+  border-radius: inherit;
+}
+.stage.landscape {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background:
+    linear-gradient(0deg, #0b281fd9, transparent 80%),
+    var(--sun) center/cover;
+}
+.stage.landscape .device {
+  flex: none;
+  border-radius: 12px;
+  box-shadow: 0 9px 24px #0b271b55;
+}
+.nav-item {
+  font-size: 14px;
+}
+@media (max-width: 639px) {
+  #nav {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 2px;
+  }
+  .nav-item {
+    font-size: 13px;
+    min-height: 34px;
+  }
+  #pair {
+    grid-template-columns: 1fr;
+    max-width: 404px;
+    margin-inline: auto;
+    gap: 0;
+  }
+  .caption {
+    min-height: 44px;
+  }
+  #note {
+    max-width: 404px;
+    margin: 10px auto 0;
+  }
+}
+
+/* Focus goes to a programmatically opened panel. Keep rings on the controls. */
+.stage .sheet[tabindex='-1']:focus {
+  outline: none;
+}

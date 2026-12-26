@@ -1,7 +1,7 @@
 export interface CardSect {
   id: string
   title: string
-  summary: string
+  changes: { label: string; value: number }[]
 }
 
 export interface CardData {
@@ -11,6 +11,9 @@ export interface CardData {
     initial: {
       prompt: string
       situation: string
+      scene?: string
+      sheet?: string
+      singleRow?: boolean
       options: CardSect[]
     }
   }

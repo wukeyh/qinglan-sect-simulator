@@ -1,0 +1,21 @@
+/* Standalone browser shell */
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  background:
+    linear-gradient(105deg, #071d1bd9, #152c27a8),
+    var(--paint) 50% 50% / cover fixed;
+}
+#app {
+  width: min(100vw, 440px);
+  height: min(100dvh - 38px, 875px);
+  box-shadow:
+    0 22px 90px #03171588,
+    0 0 0 1px #cab38d88;
+  border-radius: 15px;
+}
+#app.feedwrap {
+  width: min(100vw, 398px);
+  height: min(100dvh, 481px);
+}

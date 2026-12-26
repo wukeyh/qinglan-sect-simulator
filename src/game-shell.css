@@ -1,0 +1,21 @@
+@import './shell.css';
+@media (max-width: 510px), (max-height: 560px) {
+  #app:not(.feedwrap) {
+    width: min(100vw, 510px);
+    height: 100dvh;
+    border-radius: 0;
+  }
+  #app .cover-title {
+    margin-top: max(env(safe-area-inset-top), 27px);
+  }
+  #app .hud,
+  #app .top {
+    padding-top: env(safe-area-inset-top);
+  }
+  #app .pad,
+  #app .runbody,
+  #app .sheet,
+  #app .coverfoot {
+    padding-bottom: max(15px, env(safe-area-inset-bottom));
+  }
+}

@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "check": "node --test scripts/game.test.mjs"
+    "size": "npm run build && node scripts/size.mjs",
+    "check:long": "node scripts/long-runs.mjs",
+    "check": "node --test scripts/game.test.mjs scripts/classic.test.mjs scripts/time.test.mjs scripts/people.test.mjs scripts/regression.test.mjs scripts/ending-routes.mjs"
   },
   "devDependencies": {
     "esbuild": "0.27.2"
