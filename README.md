@@ -46,6 +46,8 @@ node scripts/prepare-interest-card.mjs --apply '<新抖音兴趣卡工程的绝�
 
 账号关联、AppID、落地页链接和信息流外层背景图由抖音项目配置。要在原生卡面与落地页使用完整插画，先将下表素材转存到平台，再把平台返回的 HTTPS 地址设为对应环境变量，重新运行适配脚本。未配置时自动使用渐变底和篆印。
 
+正式抖音工程还需要设置 `QINGLAN_CARD_APP_ID`，它会写入卡面的小程序预加载配置。未设置时保留 `YOUR_DOUYIN_APP_ID` 占位文本，适合本地构建和模拟测试。正式导入前必须替换为平台分配的落地页 AppID。
+
 | 工程素材 | 环境变量 | 用途 |
 | --- | --- | --- |
 | `assets/compact/sect.webp` | `QINGLAN_CARD_HERO_URL` | 卡面山门与落地页页头 |

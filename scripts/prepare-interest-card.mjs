@@ -21,6 +21,7 @@ const shell = {
   RecommendReasonPrefix: '宗门',
   RecommendReasonSuffix: '掌门模拟器',
 };
+const landingAppPlaceholder = 'YOUR_DOUYIN_APP_ID';
 
 function assetUrl(kind) {
   const value = process.env[`QINGLAN_CARD_${kind}_URL`]?.trim();
@@ -145,6 +146,14 @@ try {
     'src/sect-game/profile.d.ts',
   ];
   for (const file of overlayFiles) await copy(join(overlay, file), file);
+  if (applying) {
+    const appId = process.env.QINGLAN_CARD_APP_ID?.trim();
+    if (appId) {
+      const file = cardPage + '/open-landing.ts';
+      const source = await readFile(join(output, file), 'utf8');
+      await write(file, source.replaceAll(landingAppPlaceholder, appId));
+    }
+  }
   // Include both rulesets and all shared modules, never the browser DOM entry.
   for (const folder of ['', 'v1']) {
     const source = join(project, 'src', folder);

@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, Text, View } from '@tarojs/components'
-import { useCardTaro, useLoad } from '@tarojs/taro'
+import { useCardTaro, useDidShow, useLoad, useReady } from '@tarojs/taro'
 import {
   extractOpenCardLoadData,
   resolveCardData,
   type CardData,
   type OpenCardLoadData,
 } from '@/services/card-data'
-import { openLanding } from './open-landing'
+import { landingAppId, openLanding } from './open-landing'
 import './index.css'
 
 export default function IndexPage() {
@@ -19,11 +19,24 @@ export default function IndexPage() {
   const started = useRef(false)
   const entryRef = useRef('')
   const navigationBusy = useRef(false)
+  const preloaded = useRef(false)
   const [data, setData] = useState<CardData | null>(null)
   const [loading, setLoading] = useState(true)
   const [selectedId, setSelectedId] = useState('sword')
   const [opening, setOpening] = useState(false)
   const [failed, setFailed] = useState(false)
+
+  function preloadLanding() {
+    const taro = taroRef.current
+    if (!taro || preloaded.current) return
+    preloaded.current = true
+    void taro.preloadMiniApp?.({ appList: [landingAppId] }).catch(() => {
+      preloaded.current = false
+    })
+  }
+
+  useReady(preloadLanding)
+  useDidShow(preloadLanding)
 
   useEffect(() => {
     mounted.current = true
